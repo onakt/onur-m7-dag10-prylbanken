@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { mockaFetchFel, mockaFetchOk } from "./test/hjalp";
 import { prylar } from "./data/prylar";
 import { renderApp } from "./test/renderApp";
-import { screen, within } from "@testing-library/react";
+import { getByRole, screen, within } from "@testing-library/react";
 import { formatPris } from "./utils/format";
 
 describe("Flöde: låna en pryl från början till slut", () => {
@@ -131,7 +131,7 @@ describe("Flöde: något går fel", () => {
 });
 
 describe("Flöde: favoriter och filter", () => {
-  it.todo("favorit, Bara lediga (6 av 8) och Rensa filter (8 av 8)", async () => {
+  it("favorit, Bara lediga (6 av 8) och Rensa filter (8 av 8)", async () => {
     const user = userEvent.setup();
     mockaFetchOk(prylar);
     renderApp("/");
@@ -149,5 +149,22 @@ describe("Flöde: favoriter och filter", () => {
 
     await user.click(favoritKnapp);
     expect(favoritKnapp).toHaveAttribute("aria-pressed", "true");
+
+    // Aktivera filter "Bara lediga"
+    const filter = screen.getByRole("form", { name: "Filtrera prylar" });
+    const checkbox = within(filter).getByRole("checkbox", { name: "Bara lediga" });
+
+    expect(checkbox).not.toBeChecked();
+    await user.click(checkbox);
+    expect(checkbox).toBeChecked();
+    expect(screen.getAllByRole("article")).toHaveLength(6);
+    expect(screen.getByText(/6 av 8/i)).toBeInTheDocument();
+
+    // Rensa filter
+    await user.click(within(filter).getByRole("button", { name: "Rensa filter" }));
+    expect(checkbox).not.toBeChecked();
+    expect(screen.getAllByRole("article")).toHaveLength(prylar.length);
+    expect(screen.getByText(/8 av 8/i)).toBeInTheDocument();
+    
   });
 });
