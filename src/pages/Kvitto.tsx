@@ -6,7 +6,29 @@
 //     <p role="status">Tack! Dina grannar får din förfrågan.</p>
 //     en <ul> där varje rad är <li key={pryl.id}>{pryl.namn}: {dagar} dagar, {formatPris(pryl.prisPerDag * dagar)}</li>
 //     <p><strong>Totalt: {formatPris(kvitto.summa)}</strong></p>
+
+import { useLan } from "../context/LanContext";
+import Card from "../components/Card";
+import { Link } from "react-router";
+import { formatPris } from "../utils/format";
+
 //     <Link to="/">Låna något mer</Link>
 export default function Kvitto() {
-  return <p>Kvitto kommer här</p>;
+  const { kvitto } = useLan();
+  if (kvitto === null) {
+    return <Card rubrik="Ingen förfrågan"><p>Du har ingen skickad förfrågan att visa.</p><Link to="/">Till startsidan</Link></Card>;
+  }
+  return (
+    <Card rubrik="Förfrågan skickad">
+      <p role="status">Tack! Dina grannar får din förfrågan.</p>
+      <ul>
+        {kvitto.rader.map(({ pryl, dagar }) => (
+          <li key={pryl.id}>
+            {pryl.namn}: {dagar} dagar, {formatPris(pryl.prisPerDag * dagar)}
+          </li>
+        ))}
+      </ul>
+      <p><strong>Totalt: {formatPris(kvitto.summa)}</strong></p>
+    </Card>
+  )
 }

@@ -14,8 +14,8 @@ export default function Lanelista() {
 
   // UPPGIFT: anropa skickaForfragan() och sedan navigate("/kvitto").
   function skicka() {
-    void skickaForfragan;
-    void navigate;
+    skickaForfragan();
+    navigate("/kvitto");
   }
 
   if (lan.length === 0) {
