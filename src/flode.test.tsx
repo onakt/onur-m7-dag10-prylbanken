@@ -4,7 +4,7 @@
 // Titta på src/App.test.tsx och src/pages/*.test.tsx för exempel. Facit har färdiga flöden i src/flode.test.tsx.
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { mockaFetchOk } from "./test/hjalp";
+import { mockaFetchFel, mockaFetchOk } from "./test/hjalp";
 import { prylar } from "./data/prylar";
 import { renderApp } from "./test/renderApp";
 import { screen, within } from "@testing-library/react";
@@ -97,7 +97,23 @@ describe("Flöde: lägg ut en egen pryl och låna den", () => {
 });
 
 describe("Flöde: något går fel", () => {
-  it.todo("felmeddelande vid 500 och Försök igen laddar prylarna");
+  it("felmeddelande vid 500 och Försök igen laddar prylarna", async () => {
+    const user = userEvent.setup();
+    mockaFetchFel(500);
+    renderApp("/");
+
+    // Kolla att felmeddelandet visas
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Kunde inte hämta prylar (500)");
+
+    // Byt mockdata så nästa fetch lyckas
+    mockaFetchOk(prylar);
+    await user.click(within(alert).getByRole("button", { name: "Försök igen" }));
+
+    expect(await screen.findAllByRole("article")).toHaveLength(prylar.length);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+  });
   it("okänd adress ger Sidan finns inte med länk hem", async () => {
     const user = userEvent.setup();
     mockaFetchOk(prylar);
@@ -110,6 +126,7 @@ describe("Flöde: något går fel", () => {
 
     expect(await screen.findAllByRole("article")).toHaveLength(prylar.length);
     expect(screen.getByLabelText("Sök")).toBeInTheDocument();
+
   });
 });
 
