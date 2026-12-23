@@ -32,8 +32,9 @@ export function LanProvider({ children }: { children: ReactNode }) {
   // UPPGIFT: om lan är tom, gör ingenting (return). Annars:
   //   setKvitto({ rader: lan, summa: totalSumma(lan) });  och sedan  dispatch({ typ: "tomma" });
   function skickaForfragan() {
-    void totalSumma;
-    void setKvitto;
+    if (lan.length === 0) return;
+    setKvitto({ rader: lan, summa: totalSumma(lan) });
+    dispatch({ typ: "tomma" });
   }
 
   return <LanContext.Provider value={{ lan, dispatch, kvitto, skickaForfragan }}>{children}</LanContext.Provider>;
