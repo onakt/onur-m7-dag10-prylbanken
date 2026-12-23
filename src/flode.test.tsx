@@ -7,10 +7,11 @@ import { describe, expect, it } from "vitest";
 import { mockaFetchOk } from "./test/hjalp";
 import { prylar } from "./data/prylar";
 import { renderApp } from "./test/renderApp";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { formatPris } from "./utils/format";
 
 describe("Flöde: låna en pryl från början till slut", () => {
-  it.todo("sök fram Borrmaskin, öppna detaljsidan, låna, ändra till 3 dagar, skicka förfrågan och se kvittot", async () => {
+  it("sök fram Borrmaskin, öppna detaljsidan, låna, ändra till 3 dagar, skicka förfrågan och se kvittot", async () => {
     const user = userEvent.setup();
     mockaFetchOk(prylar);
     renderApp("/");
@@ -24,6 +25,37 @@ describe("Flöde: låna en pryl från början till slut", () => {
 
     // Öppna detaljsidan för borrmaskin
     await user.click(screen.getByRole("link", {name: "Borrmaskin" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Borrmaskin" })).toBeInTheDocument();
+
+    // Låna på detaljsidan
+    const lanaKnapp = screen.getByRole("button", { name: "Låna" });
+    await user.click(lanaKnapp);
+    expect(lanaKnapp).toBeDisabled();
+
+    // Tillbaka till startsidan
+    await user.click(screen.getByRole("link", { name: "← Tillbaka till alla prylar" }));
+    expect(screen.getByLabelText("Sök")).toBeInTheDocument();
+
+    // Ändra lånet till 3 dagar
+    const plusKnapp = screen.getByRole("button", { name: "Fler dagar: Borrmaskin" });
+    const rad = plusKnapp.closest("li");
+    if (!rad) throw new Error("Hittade ingen li-rad för Borrmaskin");
+
+    expect(within(rad).getByText("1 dag")).toBeInTheDocument();
+    await user.click(plusKnapp);
+    await user.click(plusKnapp);
+    expect(within(rad).getByText("3 dagar")).toBeInTheDocument();
+
+    // Skicka förfrågan
+    await user.click(screen.getByRole("button", { name: "Skicka förfrågan" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Tack! Dina grannar får din förfrågan.");
+
+    // Se kvittot
+    const borrmaskin = prylar.find((p) => p.namn === "Borrmaskin");
+    if (!borrmaskin) throw new Error("Hittar inte Borrmaskin i mockdatan för prylar");
+
+    expect(screen.getByText(`Borrmaskin: 3 dagar, ${formatPris(borrmaskin.prisPerDag * 3)}`)).toBeInTheDocument();
+    expect(screen.getByText(`Totalt: ${formatPris(borrmaskin.prisPerDag * 3)}`)).toBeInTheDocument();
 
   });
   it.todo("efter kvittot är Mina lån tom");

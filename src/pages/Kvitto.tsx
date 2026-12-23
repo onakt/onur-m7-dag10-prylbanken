@@ -24,7 +24,7 @@ export default function Kvitto() {
       <ul>
         {kvitto.rader.map(({ pryl, dagar }) => (
           <li key={pryl.id}>
-            {pryl.namn}: {dagar} dagar, {formatPris(pryl.prisPerDag * dagar)}
+            {pryl.namn}: {dagar} {dagar === 1 ? "dag" : "dagar"}, {formatPris(pryl.prisPerDag * dagar)}
           </li>
         ))}
       </ul>

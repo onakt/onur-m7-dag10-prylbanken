@@ -40,7 +40,7 @@ export default function Lanelista() {
             >
               −
             </Button>
-            <span>{dagar} dagar</span>
+            <span>{dagar} {dagar === 1 ? "dag" : "dagar"}</span>
             <Button
               variant="sekundar"
               etikett={`Fler dagar: ${pryl.namn}`}
