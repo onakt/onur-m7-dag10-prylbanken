@@ -93,7 +93,7 @@ describe("Flöde: låna en pryl från början till slut", () => {
 });
 
 describe("Flöde: lägg ut en egen pryl och låna den", () => {
-  it.todo("tomt formulär ger fel, rätt formulär ger tack och prylen syns på startsidan", async () => {
+  it("tomt formulär ger fel, rätt formulär ger tack och prylen syns på startsidan", async () => {
     const user = userEvent.setup();
     mockaFetchOk(prylar);
     renderApp("/");
@@ -109,6 +109,31 @@ describe("Flöde: lägg ut en egen pryl och låna den", () => {
     await user.click(within(formular).getByRole("button", { name: "Lägg ut prylen" }));
     expect(await within(formular).findByRole("alert")).toHaveTextContent(/rätta \d+ fel innan du skickar\./i);
     expect(screen.getByLabelText("Namn på prylen")).toHaveAttribute("aria-invalid", "true");
+
+    // Fyll i alla fält och skicka
+    await user.type(screen.getByLabelText("Namn på prylen"), "Hammare");
+    await user.selectOptions(screen.getByLabelText("Kategori"), "Verktyg");
+    await user.type(screen.getByLabelText("Pris per dag (kr)"), "75");
+    await user.type(screen.getByLabelText("Ditt namn"), "Onur");
+
+    await user.click(within(formular).getByRole("button", { name: "Lägg ut prylen" }));
+    expect(await within(formular).findByRole("status")).toHaveTextContent("Tack! Hammare är utlagd.");
+    expect(within(formular).queryByRole("alert")).not.toBeInTheDocument();
+
+    // Gå till startsidan, verifiera att prylen syns och låna den
+    await user.click(screen.getByRole("link", { name: "Start" }));
+
+    const nyPrylLank = await screen.findByRole("link", { name: "Hammare" });
+    const nyPrylKort = nyPrylLank.closest("article");
+    if (!nyPrylKort) throw new Error("Hittade inget kort för Hammare");
+
+    await user.click(within(nyPrylKort).getByRole("button", { name: "Låna" }));
+
+    const minaLanRubrik = screen.getByRole("heading", { name: "Mina lån" });
+    const minaLanKort = minaLanRubrik.closest("section");
+    if (!minaLanKort) throw new Error("Hittade inget kort för Mina lån");
+
+    expect(within(minaLanKort).getByText("Hammare")).toBeInTheDocument();
 
   });
 });
