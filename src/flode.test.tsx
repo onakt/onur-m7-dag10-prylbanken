@@ -24,7 +24,7 @@ describe("Flöde: låna en pryl från början till slut", () => {
     expect(screen.getByText(`Visar 1 av ${prylar.length} prylar`)).toBeInTheDocument();
 
     // Öppna detaljsidan för borrmaskin
-    await user.click(screen.getByRole("link", {name: "Borrmaskin" }));
+    await user.click(screen.getByRole("link", { name: "Borrmaskin" }));
     expect(screen.getByRole("heading", { level: 2, name: "Borrmaskin" })).toBeInTheDocument();
 
     // Låna på detaljsidan
@@ -58,7 +58,38 @@ describe("Flöde: låna en pryl från början till slut", () => {
     expect(screen.getByText(`Totalt: ${formatPris(borrmaskin.prisPerDag * 3)}`)).toBeInTheDocument();
 
   });
-  it.todo("efter kvittot är Mina lån tom");
+  it("efter kvittot är Mina lån tom", async () => {
+    const user = userEvent.setup();
+    mockaFetchOk(prylar);
+    renderApp("/");
+
+    // Låna en borrmaskin från startsidan
+    const kort = (await screen.findByRole("link", { name: "Borrmaskin" })).closest("article");
+    await user.click(within(kort as HTMLElement).getByRole("button", { name: "Låna" }));
+
+    const minaLanRubrik = screen.getByRole("heading", { name: "Mina lån" });
+    const minaLanKort = minaLanRubrik.closest("section");
+    if (!minaLanKort) throw new Error("Hittade inget section-kort för Mina Lån");
+
+    expect(within(minaLanKort).getByText("Borrmaskin")).toBeInTheDocument();
+
+    // Skicka förfrågan
+    await user.click(screen.getByRole("button", { name: "Skicka förfrågan" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Tack! Dina grannar får din förfrågan.");
+
+    // Tillbaka till startsidan och kontrollera att Mina lån är tom
+    await user.click(screen.getByRole("link", { name: "Låna något mer" }));
+    await screen.findAllByRole("article");
+
+    const minaLanRubrikEfter = screen.getByRole("heading", { name: "Mina lån" });
+    const minaLanKortEfter = minaLanRubrikEfter.closest("section");
+    if (!minaLanKortEfter) throw new Error("Hittade inget section-kort för Mina lån");
+
+    expect(within(minaLanKortEfter).getByText("Du har inte lånat något än.")).toBeInTheDocument();
+    expect(within(minaLanKortEfter).queryByRole("listitem")).not.toBeInTheDocument();
+    expect(within(minaLanKortEfter).queryByText("Borrmaskin")).not.toBeInTheDocument();
+
+  });
 });
 
 describe("Flöde: lägg ut en egen pryl och låna den", () => {
@@ -67,7 +98,19 @@ describe("Flöde: lägg ut en egen pryl och låna den", () => {
 
 describe("Flöde: något går fel", () => {
   it.todo("felmeddelande vid 500 och Försök igen laddar prylarna");
-  it.todo("okänd adress ger Sidan finns inte med länk hem");
+  it("okänd adress ger Sidan finns inte med länk hem", async () => {
+    const user = userEvent.setup();
+    mockaFetchOk(prylar);
+    renderApp("/finns-inte");
+
+    expect(await screen.findByRole("heading", { name: "Sidan finns inte" })).toBeInTheDocument();
+    expect(screen.getByText("Den här adressen leder ingenstans.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "Gå till startsidan" }));
+
+    expect(await screen.findAllByRole("article")).toHaveLength(prylar.length);
+    expect(screen.getByLabelText("Sök")).toBeInTheDocument();
+  });
 });
 
 describe("Flöde: favoriter och filter", () => {

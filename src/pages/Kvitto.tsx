@@ -11,8 +11,7 @@ import { useLan } from "../context/LanContext";
 import Card from "../components/Card";
 import { Link } from "react-router";
 import { formatPris } from "../utils/format";
-
-//     <Link to="/">Låna något mer</Link>
+  
 export default function Kvitto() {
   const { kvitto } = useLan();
   if (kvitto === null) {
@@ -29,6 +28,7 @@ export default function Kvitto() {
         ))}
       </ul>
       <p><strong>Totalt: {formatPris(kvitto.summa)}</strong></p>
+      <Link to="/">Låna något mer</Link>
     </Card>
   )
 }
