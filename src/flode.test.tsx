@@ -93,7 +93,24 @@ describe("Flöde: låna en pryl från början till slut", () => {
 });
 
 describe("Flöde: lägg ut en egen pryl och låna den", () => {
-  it.todo("tomt formulär ger fel, rätt formulär ger tack och prylen syns på startsidan");
+  it.todo("tomt formulär ger fel, rätt formulär ger tack och prylen syns på startsidan", async () => {
+    const user = userEvent.setup();
+    mockaFetchOk(prylar);
+    renderApp("/");
+
+    // Vänta på article-korten
+    await screen.findAllByRole("article");
+
+    // Gå till formuläret för att lägga ut en pryl
+    await user.click(screen.getByRole("link", { name: /lägg ut/i }));
+    const formular = screen.getByRole("form", { name: "Lägg ut en pryl" });
+
+    // Tomt formulär ger fel
+    await user.click(within(formular).getByRole("button", { name: "Lägg ut prylen" }));
+    expect(await within(formular).findByRole("alert")).toHaveTextContent(/rätta \d+ fel innan du skickar\./i);
+    expect(screen.getByLabelText("Namn på prylen")).toHaveAttribute("aria-invalid", "true");
+
+  });
 });
 
 describe("Flöde: något går fel", () => {
@@ -165,6 +182,6 @@ describe("Flöde: favoriter och filter", () => {
     expect(checkbox).not.toBeChecked();
     expect(screen.getAllByRole("article")).toHaveLength(prylar.length);
     expect(screen.getByText(/8 av 8/i)).toBeInTheDocument();
-    
+
   });
 });
