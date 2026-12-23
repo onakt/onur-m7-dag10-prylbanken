@@ -131,5 +131,23 @@ describe("Flöde: något går fel", () => {
 });
 
 describe("Flöde: favoriter och filter", () => {
-  it.todo("favorit, Bara lediga (6 av 8) och Rensa filter (8 av 8)");
+  it.todo("favorit, Bara lediga (6 av 8) och Rensa filter (8 av 8)", async () => {
+    const user = userEvent.setup();
+    mockaFetchOk(prylar);
+    renderApp("/");
+
+    // Alla 8 prylar visas
+    const kort = await screen.findAllByRole("article");
+    expect(kort).toHaveLength(prylar.length);
+
+    // Markera Borrmaskin som favorit
+    const borrmaskinKort = (await screen.findByRole("link", { name: "Borrmaskin" })).closest("article");
+    if (!borrmaskinKort) throw new Error("Hittade inte kortet för Borrmaskin");
+
+    const favoritKnapp = within(borrmaskinKort).getByRole("button", { name: "Favorit: Borrmaskin" });
+    expect(favoritKnapp).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(favoritKnapp);
+    expect(favoritKnapp).toHaveAttribute("aria-pressed", "true");
+  });
 });
